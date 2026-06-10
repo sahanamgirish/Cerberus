@@ -1,36 +1,100 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Cerberus
 
-## Getting Started
+Realtime community-driven crime reporting and safety intelligence platform built with Next.js, Firebase, and Tailwind CSS.
 
-First, run the development server:
+---
+
+## Features
+
+- Realtime incident reporting
+- Google Authentication using Firebase
+- Community-driven incident verification
+- Dynamic threat escalation system
+- Live Firestore synchronization
+- Responsive modern UI
+- Rule-based threat classification
+- Realtime verification updates
+- Cloud-based NoSQL architecture
+
+---
+
+## Tech Stack
+
+- Next.js
+- React
+- TypeScript
+- Firebase Authentication
+- Firestore Database
+- Tailwind CSS
+
+---
+
+## System Design
+
+Cerberus uses a realtime event-driven architecture powered by Firebase Firestore snapshot listeners.
+
+Incident reports are:
+
+- stored in Firestore
+- synchronized in realtime
+- dynamically verified by community interactions
+- escalated using rule-based threat classification
+
+Threat levels are automatically determined based on:
+- incident category
+- community confirmation count
+
+This prevents inconsistent manual severity classification while improving reliability.
+
+---
+
+## Run Locally
+
+Clone the project
+
+```bash
+git clone https://github.com/Sahana271/cerberus.git
+```
+
+Go to the project directory
+
+```bash
+cd cerberus
+```
+
+Install dependencies
+
+```bash
+npm install
+```
+
+Start development server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Future Improvements
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Interactive geolocation map
+- Nearby danger alerts
+- AI spam detection
+- Anonymous reporting
+- Moderator dashboard
+- Heatmap visualization
+- Emergency SOS system
+- Image uploads for evidence
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## Screenshots
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Screenshots coming soon.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## Author
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Built by M G Sahana Gowda.
