@@ -21,30 +21,34 @@ export default function UserProfile() {
   if (!user) return null;
 
   return (
-    <div className="fixed top-6 right-6 backdrop-blur-xl bg-white/10 border border-white/10 rounded-2xl px-4 py-3 flex items-center gap-4 z-50">
+    <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50">
 
-      <img
-        src={user.photoURL || ""}
-        alt="profile"
-        className="w-10 h-10 rounded-full"
-      />
+      <div className="backdrop-blur-xl bg-white/[0.04] border border-white/10 rounded-3xl px-4 py-3 sm:px-6 sm:py-4 flex items-center gap-3 shadow-2xl min-w-[220px] sm:min-w-[320px]">
 
-      <div>
-        <p className="font-semibold text-sm">
-          {user.displayName}
-        </p>
+        <img
+          src={user.photoURL || ""}
+          alt="profile"
+          className="w-12 h-12 sm:w-14 sm:h-14 rounded-full border border-white/10"
+        />
 
-        <p className="text-gray-400 text-xs">
-          Logged in
-        </p>
+        <div className="flex-1">
+          <p className="font-semibold text-sm sm:text-lg text-white">
+            {user.displayName}
+          </p>
+
+          <p className="text-gray-400 text-xs sm:text-sm">
+            Logged in
+          </p>
+        </div>
+
+        <button
+          onClick={logout}
+          className="text-red-400 hover:text-red-300 text-sm sm:text-base transition-colors"
+        >
+          Logout
+        </button>
+
       </div>
-
-      <button
-        onClick={logout}
-        className="text-red-400 hover:text-red-300 text-sm"
-      >
-        Logout
-      </button>
 
     </div>
   );

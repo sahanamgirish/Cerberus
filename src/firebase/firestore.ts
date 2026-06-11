@@ -21,38 +21,18 @@ import { Incident } from "@/types/incident";
 
 import { app } from "./config";
 
+import { locationCoordinates } from "@/lib/locationCoordinates";
 
 const db = getFirestore(app);
 
-export const createIncident = async (
-  title: string,
-  location: string,
-  incidentType: string
-) => {
-
+export const createIncident = async (incidentData: any) => {
   try {
-
-    const threatLevel = getThreatLevel(
-      incidentType,
-      1
-    );
-
     await addDoc(collection(db, "incidents"), {
-      title,
-      location,
-      incidentType,
-      threatLevel,
-      verificationStatus: "Unverified",
-      reportsCount: 1,
+      ...incidentData,
       createdAt: serverTimestamp(),
     });
-
-    console.log("Incident created");
-
   } catch (error) {
-
-    console.error("Error adding incident:", error);
-
+    console.error(error);
   }
 };
 export const subscribeToIncidents = (

@@ -5,9 +5,7 @@ export default function Navbar() {
         CERBERUS
       </h1>
 
-      <button className="bg-red-500 hover:bg-red-600 transition px-5 py-2 rounded-xl font-medium">
-        Report Incident
-      </button>
+      
     </nav>
   );
 }

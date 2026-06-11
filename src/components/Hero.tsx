@@ -1,13 +1,33 @@
-import LoginButton from "./LoginButton";
+"use client";
+
+import { useEffect, useState } from "react";
+import { onAuthStateChanged, User } from "firebase/auth";
+import { auth, signInWithGoogle } from "@/firebase/auth";
+
 export default function Hero() {
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      (currentUser) => {
+        setUser(currentUser);
+      }
+    );
+
+    return () => unsubscribe();
+
+  }, []);
+
   return (
-    <section className="flex flex-col items-center justify-center text-center px-6 py-32">
+    <section className="flex flex-col items-center justify-center text-center px-6 sm:px-8 py-24 sm:py-32">
 
       <p className="uppercase tracking-[0.3em] text-red-400 mb-4 text-sm">
         Community Safety Platform
       </p>
 
-      <h1 className="text-6xl md:text-8xl font-black leading-tight max-w-5xl">
+      <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black leading-tight max-w-5xl px-4 sm:px-6">
         Report. Track. <br />
         Stay Safe.
       </h1>
@@ -18,13 +38,43 @@ export default function Hero() {
         geolocation tracking, and emergency response systems.
       </p>
 
-      <div className="flex gap-4 mt-10">
-        <LoginButton />
+      <div className="flex flex-col sm:flex-row gap-4 mt-10 w-full sm:w-auto px-6">
 
-        <button className="border border-white/20 hover:border-white/40 transition px-6 py-3 rounded-2xl font-semibold">
+        {user ? (
+
+          <button
+            onClick={() => {
+              const section = document.getElementById("report-section");
+
+              section?.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+              });
+            }}
+            className="px-8 py-4 rounded-2xl bg-red-500 hover:bg-red-400 transition-all duration-300 font-semibold"
+          >
+            Report Incident
+          </button>
+
+        ) : (
+
+          <button
+            onClick={signInWithGoogle}
+            className="px-8 py-4 rounded-2xl bg-white text-black hover:bg-gray-200 transition-all duration-300 font-semibold"
+          >
+            Sign In / Create Account
+          </button>
+
+        )}
+
+        <a
+          href="#live-map"
+          className="border border-white/20 hover:border-red-500 transition px-8 py-4 rounded-2xl"
+        >
           Live Map
-        </button>
+        </a>
+
       </div>
-    </section>
+    </section >
   );
 }
