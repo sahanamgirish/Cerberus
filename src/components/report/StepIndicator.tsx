@@ -1,5 +1,7 @@
 "use client";
 
+import { Check } from "lucide-react";
+
 interface StepIndicatorProps {
   currentStep: number;
   totalSteps: number;
@@ -34,7 +36,7 @@ export default function StepIndicator({ currentStep, totalSteps }: StepIndicator
                     : "bg-white/10 text-gray-400 border border-white/10"
                 }`}
               >
-                {isCompleted ? "✓" : step.number}
+                {isCompleted ? <Check className="w-4 h-4 text-black stroke-[3]" /> : step.number}
               </div>
               <span
                 className={`text-[11px] sm:text-xs mt-1.5 transition-colors hidden sm:block ${

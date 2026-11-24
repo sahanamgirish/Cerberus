@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import IncidentCard from "./IncidentCard";
 import { subscribeToIncidents } from "@/firebase/firestore";
 import { Incident } from "@/types/incident";
+import { X } from "lucide-react";
 
 const threatOrder: Record<string, number> = {
   Critical: 4,
@@ -40,9 +41,12 @@ export default function IncidentFeed() {
 
         // Active filter pill
         if (activeFilter === "All") return true;
-        if (activeFilter === "Community") return incident.primarySourceType === "community";
-        if (activeFilter === "News") return incident.primarySourceType === "news";
-        if (activeFilter === "Official") return incident.primarySourceType === "official";
+        const effectiveSourceType =
+          incident.primarySourceType ||
+          (incident.articleUrl || incident.publisherName ? "news" : "community");
+        if (activeFilter === "Community") return effectiveSourceType === "community";
+        if (activeFilter === "News") return effectiveSourceType === "news";
+        if (activeFilter === "Official") return effectiveSourceType === "official";
         return incident.threatLevel === activeFilter;
       })
       .sort((a, b) => {
@@ -70,6 +74,7 @@ export default function IncidentFeed() {
       });
   }, [incidents, activeFilter, sortBy, searchQuery]);
 
+  // Clean filter tabs with zero emojis
   const filterTabs = [
     { id: "All", label: "All Incidents" },
     { id: "Critical", label: "Critical" },
@@ -110,9 +115,10 @@ export default function IncidentFeed() {
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
+                title="Clear search"
               >
-                ✕
+                <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
@@ -148,11 +154,11 @@ export default function IncidentFeed() {
                     : tab.id === "Low"
                     ? "bg-green-500/20 text-green-300 border-green-500/40"
                     : tab.id === "Official"
-                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                    ? "bg-slate-100/20 text-slate-100 border-slate-200/40 shadow-sm shadow-white/10"
                     : tab.id === "News"
-                    ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                    ? "bg-violet-500/20 text-violet-300 border-violet-500/40 shadow-sm shadow-violet-500/20"
                     : tab.id === "Community"
-                    ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/40"
+                    ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/40 shadow-sm shadow-cyan-500/20"
                     : "bg-white/15 text-white border-white/30"
                   : "bg-white/[0.03] text-gray-400 border-white/10 hover:border-white/20 hover:text-gray-200"
               }`}
@@ -182,6 +188,7 @@ export default function IncidentFeed() {
               articleUrl={incident.articleUrl}
               latitude={incident.latitude}
               longitude={incident.longitude}
+              locationPrecision={incident.locationPrecision}
               createdAt={incident.createdAt}
             />
           ))

@@ -27,7 +27,7 @@ const MARKERS = {
 
     Low: {
         color: "#22C55E",
-        icon: "✓",
+        icon: "•",
         shadow: "rgba(34,197,94,.55)",
     },
 };

@@ -1,5 +1,7 @@
 "use client";
 
+import { Check } from "lucide-react";
+
 interface NavigationButtonsProps {
   currentStep: number;
   totalSteps: number;
@@ -49,7 +51,10 @@ export default function NavigationButtons({
               <span>Submitting to Database...</span>
             </>
           ) : (
-            <span>Submit Incident Report ✓</span>
+            <span className="flex items-center gap-1.5">
+              <span>Submit Incident Report</span>
+              <Check className="w-4 h-4" />
+            </span>
           )}
         </button>
       )}

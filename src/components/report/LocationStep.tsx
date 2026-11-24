@@ -5,6 +5,7 @@ import { ReportFormData } from "./types";
 import { BENGALURU_LOCALITIES } from "./constants";
 import { geocodeLocation } from "@/services/geocode";
 import { locationCoordinates } from "@/lib/locationCoordinates";
+import { MapPin } from "lucide-react";
 
 interface LocationStepProps {
   formData: ReportFormData;
@@ -155,9 +156,10 @@ export default function LocationStep({ formData, setFormData, errors = {} }: Loc
             type="button"
             onClick={handleResolveCoordinates}
             disabled={isGeocoding || !formData.location}
-            className="text-xs px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-medium transition disabled:opacity-40 shrink-0"
+            className="text-xs px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-medium transition disabled:opacity-40 shrink-0 flex items-center gap-1.5"
           >
-            {isGeocoding ? "Resolving..." : "Auto-Detect Coordinates 📍"}
+            <MapPin className="w-3.5 h-3.5" />
+            <span>{isGeocoding ? "Resolving..." : "Auto-Detect Coordinates"}</span>
           </button>
         </div>
 

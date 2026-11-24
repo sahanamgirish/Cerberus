@@ -13,8 +13,9 @@ import {
   where,
   getDocs,
 } from "firebase/firestore";
+import { cache } from "react";
 import { app } from "./config";
-import { Incident, IncidentSource } from "@/types/incident";
+import { Incident, IncidentSource, IncidentSourceType } from "@/types/incident";
 import { calculateSeverity } from "@/lib/severityEngine";
 import { calculateConfidence, determineVerificationStatus } from "@/lib/confidenceEngine";
 
@@ -41,10 +42,21 @@ export const createIncident = async (incidentData: Partial<Incident>): Promise<s
       distinctUserVerificationsCount: 1,
     });
 
-    const verificationStatus = incidentData.verificationStatus || determineVerificationStatus({
-      primarySourceType: incidentData.primarySourceType || "community",
-      distinctUserVerificationsCount: 1,
-    });
+    const primarySourceType: IncidentSourceType =
+      incidentData.primarySourceType || "community";
+
+    const verificationStatus =
+      incidentData.verificationStatus ||
+      determineVerificationStatus({
+        primarySourceType,
+        distinctUserVerificationsCount: 1,
+      });
+
+    const reportsCount = incidentData.reportsCount || 1;
+    const sourcesCount = incidentData.sourcesCount || 1;
+    const locationPrecision =
+      incidentData.locationPrecision ||
+      (incidentData.landmark ? "EXACT" : "LOCALITY");
 
     const docRef = await addDoc(collection(db, "incidents"), {
       ...incidentData,
@@ -52,9 +64,10 @@ export const createIncident = async (incidentData: Partial<Incident>): Promise<s
       severityScore,
       confidenceScore,
       verificationStatus,
-      primarySourceType: incidentData.primarySourceType || "community",
-      reportsCount: incidentData.reportsCount || 1,
-      sourcesCount: incidentData.sourcesCount || 1,
+      primarySourceType,
+      reportsCount,
+      sourcesCount,
+      locationPrecision,
       verifiedByUserIds: incidentData.verifiedByUserIds || [],
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -62,7 +75,7 @@ export const createIncident = async (incidentData: Partial<Incident>): Promise<s
 
     // If an initial community report was created, store its provenance in incidentSources.
     // (News sources are stored directly with full publisher metadata in clusterOrAddSource)
-    if (incidentData.primarySourceType === "community" || !incidentData.primarySourceType) {
+    if (primarySourceType === "community") {
       await addDoc(collection(db, "incidentSources"), {
         incidentId: docRef.id,
         sourceType: "community",
@@ -97,10 +110,21 @@ export const subscribeToIncidents = (
   return onSnapshot(
     q,
     (snapshot) => {
-      const incidents: Incident[] = snapshot.docs.map((docSnap) => ({
-        id: docSnap.id,
-        ...(docSnap.data() as Omit<Incident, "id">),
-      }));
+      const incidents: Incident[] = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data();
+        const primarySourceType: IncidentSourceType =
+          data.primarySourceType ||
+          (data.articleUrl || data.publisherName ? "news" : "community");
+        return {
+          id: docSnap.id,
+          ...data,
+          primarySourceType,
+          verificationStatus: data.verificationStatus || "Unverified",
+          threatLevel: data.threatLevel || "Medium",
+          reportsCount: data.reportsCount || 1,
+          sourcesCount: data.sourcesCount || 1,
+        } as Incident;
+      });
       callback(incidents);
     },
     (error) => {
@@ -110,27 +134,36 @@ export const subscribeToIncidents = (
 };
 
 /**
- * Retrieves a single incident by ID.
+ * Retrieves a single incident by ID (memoized per-request).
  */
-export const getIncidentById = async (incidentId: string): Promise<Incident | null> => {
+export const getIncidentById = cache(async (incidentId: string): Promise<Incident | null> => {
   try {
     const docRef = doc(db, "incidents", incidentId);
     const snap = await getDoc(docRef);
     if (!snap.exists()) return null;
+    const data = snap.data();
+    const primarySourceType: IncidentSourceType =
+      data.primarySourceType ||
+      (data.articleUrl || data.publisherName ? "news" : "community");
     return {
       id: snap.id,
-      ...(snap.data() as Omit<Incident, "id">),
-    };
+      ...data,
+      primarySourceType,
+      verificationStatus: data.verificationStatus || "Unverified",
+      threatLevel: data.threatLevel || "Medium",
+      reportsCount: data.reportsCount || 1,
+      sourcesCount: data.sourcesCount || 1,
+    } as Incident;
   } catch (error) {
     console.error("Error fetching incident:", error);
     return null;
   }
-};
+});
 
 /**
- * Retrieves all supporting sources for a given incident.
+ * Retrieves all supporting sources for a given incident (memoized per-request).
  */
-export const getIncidentSources = async (incidentId: string): Promise<IncidentSource[]> => {
+export const getIncidentSources = cache(async (incidentId: string): Promise<IncidentSource[]> => {
   try {
     const q = query(
       collection(db, "incidentSources"),
@@ -145,7 +178,7 @@ export const getIncidentSources = async (incidentId: string): Promise<IncidentSo
     console.error("Error fetching incident sources:", error);
     return [];
   }
-};
+});
 
 /**
  * Verifies an incident with duplicate-voting protection.

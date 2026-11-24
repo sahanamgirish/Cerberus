@@ -1,6 +1,7 @@
 "use client";
 
 import { ReportFormData } from "./types";
+import { Shield } from "lucide-react";
 
 interface ReviewStepProps {
   formData: ReportFormData;
@@ -31,7 +32,7 @@ export default function ReviewStep({ formData, onEditStep }: ReviewStepProps) {
               onClick={() => onEditStep(1)}
               className="text-xs text-cyan-400 hover:text-cyan-300 transition"
             >
-              Edit ✎
+              Edit
             </button>
           </div>
 
@@ -68,7 +69,7 @@ export default function ReviewStep({ formData, onEditStep }: ReviewStepProps) {
               onClick={() => onEditStep(2)}
               className="text-xs text-cyan-400 hover:text-cyan-300 transition"
             >
-              Edit ✎
+              Edit
             </button>
           </div>
 
@@ -104,7 +105,7 @@ export default function ReviewStep({ formData, onEditStep }: ReviewStepProps) {
               onClick={() => onEditStep(3)}
               className="text-xs text-cyan-400 hover:text-cyan-300 transition"
             >
-              Edit ✎
+              Edit
             </button>
           </div>
 
@@ -141,8 +142,11 @@ export default function ReviewStep({ formData, onEditStep }: ReviewStepProps) {
 
         {/* Anonymous Explanation Banner */}
         {formData.anonymous && (
-          <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300">
-            🛡️ <b>Anonymous Submission Notice:</b> Your name, email, and Google profile photo will not be published. Only the factual incident narrative and location coordinates will be visible to the community.
+          <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 flex items-start gap-2">
+            <Shield className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+            <div>
+              <b>Anonymous Submission Notice:</b> Your name, email, and Google profile photo will not be published. Only the factual incident narrative and location coordinates will be visible to the community.
+            </div>
           </div>
         )}
       </div>

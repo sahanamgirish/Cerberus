@@ -131,6 +131,8 @@ const KARNATAKA_DISTRICTS: Record<string, { latitude: number; longitude: number 
   "kolar": { latitude: 13.1367, longitude: 78.1291 },
   "ramanagara": { latitude: 12.7150, longitude: 77.2810 },
   "chikkaballapura": { latitude: 13.4355, longitude: 77.7315 },
+  "sirsi": { latitude: 14.6195, longitude: 74.8354 },
+  "uttara kannada": { latitude: 14.7937, longitude: 74.6869 },
 };
 
 // Strict public safety topic keywords

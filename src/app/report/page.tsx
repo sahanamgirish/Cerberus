@@ -6,6 +6,7 @@ import { onAuthStateChanged, User } from "firebase/auth";
 import { auth, signInWithGoogle } from "@/firebase/auth";
 import ReportWizard from "@/components/report/ReportWizard";
 import Navbar from "@/components/Navbar";
+import { Lock } from "lucide-react";
 
 export default function ReportPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -52,8 +53,8 @@ export default function ReportPage() {
           ) : !user ? (
             /* Protected Route Authentication Gate */
             <div className="max-w-md mx-auto backdrop-blur-xl bg-white/[0.04] border border-white/10 rounded-3xl p-8 sm:p-10 text-center shadow-2xl mt-10">
-              <div className="w-14 h-14 rounded-full bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center text-2xl mx-auto mb-5 shadow-lg shadow-red-500/20">
-                🔒
+              <div className="w-14 h-14 rounded-full bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center mx-auto mb-5 shadow-lg shadow-red-500/20">
+                <Lock className="w-6 h-6" />
               </div>
 
               <h2 className="text-2xl font-bold text-white mb-2">

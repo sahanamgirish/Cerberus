@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ReportFormData } from "./types";
 import { validateEvidenceFile, uploadEvidenceFile } from "@/firebase/storage";
+import { Camera, X } from "lucide-react";
 
 interface EvidenceStepProps {
   formData: ReportFormData;
@@ -153,8 +154,8 @@ export default function EvidenceStep({ formData, setFormData, errors = {} }: Evi
             className="hidden"
           />
           <label htmlFor="evidence-upload" className="cursor-pointer flex flex-col items-center">
-            <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-lg mb-2">
-              📷
+            <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center mb-2">
+              <Camera className="w-5 h-5 text-gray-300" />
             </div>
             <span className="text-sm font-semibold text-white hover:text-red-400 transition">
               {isUploading ? "Uploading..." : "Click to select photo or video"}
@@ -204,7 +205,7 @@ export default function EvidenceStep({ formData, setFormData, errors = {} }: Evi
                     className="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-600 text-white text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow"
                     title="Remove attachment"
                   >
-                    ✕
+                    <X className="w-3 h-3" />
                   </button>
                 </div>
               ))}

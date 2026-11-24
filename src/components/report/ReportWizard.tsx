@@ -13,6 +13,7 @@ import ReviewStep from "./ReviewStep";
 import { createIncident } from "@/firebase/firestore";
 import { geocodeLocation } from "@/services/geocode";
 import { locationCoordinates } from "@/lib/locationCoordinates";
+import { Check } from "lucide-react";
 
 export default function ReportWizard() {
   const TOTAL_STEPS = 4;
@@ -105,26 +106,48 @@ export default function ReportWizard() {
 
   const handleSubmit = async () => {
     if (isSubmitting) return;
+
+    // Validate all steps before submission
+    const v1 = validateStep1(formData);
+    if (!v1.isValid) {
+      setStepErrors(v1.errors);
+      setCurrentStep(1);
+      return;
+    }
+    const v2 = validateStep2(formData);
+    if (!v2.isValid) {
+      setStepErrors(v2.errors);
+      setCurrentStep(2);
+      return;
+    }
+    const v3 = validateStep3(formData);
+    if (!v3.isValid) {
+      setStepErrors(v3.errors);
+      setCurrentStep(3);
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
       const incidentId = await createIncident({
-        title: formData.title,
-        description: formData.description,
+        title: formData.title.trim(),
+        description: formData.description.trim(),
         incidentType: formData.incidentType,
-        location: `${formData.location}, ${formData.locality}`,
-        locality: formData.locality,
-        landmark: formData.landmark || undefined,
+        location: `${formData.location.trim()}, ${formData.locality.trim()}`,
+        locality: formData.locality.trim(),
+        landmark: formData.landmark?.trim() || undefined,
         incidentDate: formData.incidentDate,
         latitude: formData.latitude || 12.9716,
         longitude: formData.longitude || 77.5946,
         locationPrecision: formData.landmark ? "EXACT" : "LOCALITY",
-        injured: formData.injured,
-        anonymous: formData.anonymous,
-        mediaUrls: formData.evidenceUrls,
+        injured: Boolean(formData.injured),
+        anonymous: Boolean(formData.anonymous),
+        mediaUrls: formData.evidenceUrls || [],
         primarySourceType: "community",
         verificationStatus: "Unverified",
         reportsCount: 1,
+        sourcesCount: 1,
       });
 
       const refId = `CERB-${incidentId.slice(0, 8).toUpperCase()}`;
@@ -144,8 +167,8 @@ export default function ReportWizard() {
   if (submissionSuccess) {
     return (
       <div className="max-w-2xl mx-auto backdrop-blur-xl bg-white/[0.04] border border-white/10 rounded-3xl p-8 sm:p-12 text-center shadow-2xl">
-        <div className="w-16 h-16 rounded-full bg-green-500/20 border border-green-500/40 text-green-400 flex items-center justify-center text-3xl mx-auto mb-6 shadow-lg shadow-green-500/20">
-          ✓
+        <div className="w-16 h-16 rounded-full bg-green-500/20 border border-green-500/40 text-green-400 flex items-center justify-center mx-auto mb-6 shadow-lg shadow-green-500/20">
+          <Check className="w-8 h-8" />
         </div>
 
         <h2 className="text-2xl sm:text-3xl font-black text-white mb-2">
