@@ -1,172 +1,208 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
+import { useEffect, useState, useMemo } from "react";
 import IncidentCard from "./IncidentCard";
-
 import { subscribeToIncidents } from "@/firebase/firestore";
-
 import { Incident } from "@/types/incident";
 
-import IncidentMap from "./IncidentMap";
-
-import {
-  doc,
-  updateDoc,
-  increment,
-  getDoc,
-} from "firebase/firestore";
+const threatOrder: Record<string, number> = {
+  Critical: 4,
+  High: 3,
+  Medium: 2,
+  Low: 1,
+};
 
 export default function IncidentFeed() {
-
   const [incidents, setIncidents] = useState<Incident[]>([]);
-
-  const [activeFilter, setActiveFilter] =
-    useState("All");
-
-  const filteredIncidents =
-    activeFilter === "All"
-      ? incidents
-      : incidents.filter(
-        (incident) =>
-          incident.threatLevel === activeFilter
-      );
+  const [activeFilter, setActiveFilter] = useState("All");
+  const [sortBy, setSortBy] = useState<"recent" | "severity" | "corroboration">("recent");
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
-
-    const unsubscribe = subscribeToIncidents(
-      (liveIncidents) => {
-        setIncidents(liveIncidents);
-      }
-    );
+    const unsubscribe = subscribeToIncidents((liveIncidents) => {
+      setIncidents(liveIncidents);
+    });
 
     return () => unsubscribe();
-
   }, []);
 
+  const filteredAndSortedIncidents = useMemo(() => {
+    return incidents
+      .filter((incident) => {
+        // Query search
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          const matchesTitle = incident.title?.toLowerCase().includes(q);
+          const matchesLoc = incident.location?.toLowerCase().includes(q);
+          const matchesType = incident.incidentType?.toLowerCase().includes(q);
+          if (!matchesTitle && !matchesLoc && !matchesType) return false;
+        }
+
+        // Active filter pill
+        if (activeFilter === "All") return true;
+        if (activeFilter === "Community") return incident.primarySourceType === "community";
+        if (activeFilter === "News") return incident.primarySourceType === "news";
+        if (activeFilter === "Official") return incident.primarySourceType === "official";
+        return incident.threatLevel === activeFilter;
+      })
+      .sort((a, b) => {
+        if (sortBy === "severity") {
+          const scoreA = threatOrder[a.threatLevel] || 0;
+          const scoreB = threatOrder[b.threatLevel] || 0;
+          if (scoreB !== scoreA) return scoreB - scoreA;
+        }
+        if (sortBy === "corroboration") {
+          return (b.reportsCount || 1) - (a.reportsCount || 1);
+        }
+        // default: recent
+        const getMs = (val: unknown): number => {
+          if (!val) return 0;
+          if (typeof val === "object" && val !== null && "toDate" in val && typeof (val as { toDate: () => Date }).toDate === "function") {
+            return (val as { toDate: () => Date }).toDate().getTime();
+          }
+          if (val instanceof Date) return val.getTime();
+          if (typeof val === "string" || typeof val === "number") return new Date(val).getTime() || 0;
+          return 0;
+        };
+        const timeA = getMs(a.createdAt);
+        const timeB = getMs(b.createdAt);
+        return timeB - timeA;
+      });
+  }, [incidents, activeFilter, sortBy, searchQuery]);
+
+  const filterTabs = [
+    { id: "All", label: "All Incidents" },
+    { id: "Critical", label: "Critical" },
+    { id: "High", label: "High" },
+    { id: "Medium", label: "Medium" },
+    { id: "Low", label: "Low" },
+    { id: "Community", label: "Community" },
+    { id: "News", label: "News Intelligence" },
+    { id: "Official", label: "Official Sources" },
+  ];
+
   return (
-    <section className="px-6 pb-24 max-w-7xl mx-auto">
+    <section className="px-4 sm:px-6 pb-24 max-w-7xl mx-auto">
+      {/* Feed Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="text-2xl sm:text-3xl font-bold text-white">
+              Unified Incident Feed
+            </h2>
+            <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
+          </div>
+          <p className="text-xs sm:text-sm text-gray-400 mt-1">
+            Real-time multi-source intelligence: Community reports, news alerts, and official bulletins.
+          </p>
+        </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
-
-        <h2 className="text-3xl sm:text-4xl font-bold">
-          Live Incident Feed
-        </h2>
-
-        <button className="text-red-400 hover:text-red-300 transition">
-          Live Updates ●
-        </button>
-
-      </div>
-
-      <div className="flex flex-wrap gap-3 mb-8 overflow-x-auto pb-2">
-
-        {["All", "Critical", "High", "Medium", "Low"].map(
-          (level) => (
-            <button
-              key={level}
-              onClick={() => setActiveFilter(level)}
-              className={`px-5 py-2 rounded-2xl border transition-all duration-300
-
-${activeFilter === level
-                  ? level === "All"
-                    ? "bg-[#112240] border-cyan-400/40 text-cyan-200"
-                    : level === "Critical"
-                      ? "bg-red-500/15 border-red-500/40 text-red-300"
-                      : level === "High"
-                        ? "bg-orange-500/15 border-orange-500/40 text-orange-300"
-                        : level === "Medium"
-                          ? "bg-yellow-500/15 border-yellow-500/40 text-yellow-300"
-                          : "bg-green-500/15 border-green-500/40 text-green-300"
-
-                  : level === "Critical"
-                    ? "bg-white/5 border-white/10 text-gray-400 hover:border-red-500/40 hover:text-red-300"
-
-                    : level === "High"
-                      ? "bg-white/5 border-white/10 text-gray-400 hover:border-orange-500/40 hover:text-orange-300"
-
-                      : level === "Medium"
-                        ? "bg-white/5 border-white/10 text-gray-400 hover:border-yellow-500/40 hover:text-yellow-300"
-
-                        : level === "Low"
-                          ? "bg-white/5 border-white/10 text-gray-400 hover:border-green-500/40 hover:text-green-300"
-
-                          : "bg-white/5 border-white/10 text-gray-400 hover:border-cyan-400/40 hover:text-cyan-200"
-                }`}
-            >
-              {level}
-            </button>
-          )
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 md:gap-8">
-
-
-
-        {filteredIncidents.length > 0 ? (
-
-          filteredIncidents.map((incident) => (
-            <IncidentCard
-
-              key={incident.id}
-
-              id={incident.id}
-
-              title={incident.title}
-
-              location={incident.location}
-
-              threatLevel={incident.threatLevel}
-
-              latitude={incident.latitude}
-
-              longitude={incident.longitude}
-
-              incidentType={incident.incidentType}
-
-              verificationStatus={incident.verificationStatus}
-
-              reportsCount={incident.reportsCount}
-
+        {/* Search and Sort controls */}
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="relative">
+            <input
+              type="text"
+              placeholder="Search location or type..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="bg-white/5 border border-white/10 rounded-xl px-3.5 py-1.5 text-xs sm:text-sm text-white placeholder-gray-500 outline-none focus:border-red-500/60 w-48 sm:w-64 transition"
             />
-          ))
-
-        ) : (
-
-          <div className="col-span-full">
-
-            <div className="backdrop-blur-xl bg-black/40 border border-white/10 rounded-[28px] p-12 text-center min-h-[320px] flex flex-col items-center justify-center">
-
-              <div className="relative w-20 h-20 mb-6 flex items-center justify-center">
-
-                <div className="absolute inset-0 rounded-full bg-orange-500/10 animate-ping"></div>
-
-                <div className="relative w-6 h-6 rounded-full bg-orange-500 shadow-[0_0_20px_rgba(239,68,68,0.8)]"></div>
-
-              </div>
-
-              <h3 className="text-2xl font-bold text-white">
-                No {activeFilter} Incidents
-              </h3>
-
-              <p className="text-gray-400 mt-4 max-w-md">
-                No Threat Incidents Reported in your selected filter category.
-
-                Your area currently has no reported
-                high-severity incidents.
-
-                Stay alert. Stay safe.
-              </p>
-
-            </div>
-
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs"
+              >
+                ✕
+              </button>
+            )}
           </div>
 
-        )}
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as "recent" | "severity" | "corroboration")}
+            className="bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-xs sm:text-sm text-gray-300 outline-none focus:border-red-500/60 transition"
+          >
+            <option value="recent" className="bg-gray-900 text-white">Sort: Most Recent</option>
+            <option value="severity" className="bg-gray-900 text-white">Sort: Highest Threat</option>
+            <option value="corroboration" className="bg-gray-900 text-white">Sort: Most Verified</option>
+          </select>
+        </div>
       </div>
 
+      {/* Filter Tabs Row */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-8 no-scrollbar">
+        {filterTabs.map((tab) => {
+          const isActive = activeFilter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveFilter(tab.id)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium border whitespace-nowrap transition-all duration-200 ${
+                isActive
+                  ? tab.id === "Critical"
+                    ? "bg-red-500/20 text-red-300 border-red-500/40 shadow-sm shadow-red-500/20"
+                    : tab.id === "High"
+                    ? "bg-orange-500/20 text-orange-300 border-orange-500/40 shadow-sm shadow-orange-500/20"
+                    : tab.id === "Medium"
+                    ? "bg-yellow-500/20 text-yellow-300 border-yellow-500/40"
+                    : tab.id === "Low"
+                    ? "bg-green-500/20 text-green-300 border-green-500/40"
+                    : tab.id === "Official"
+                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                    : tab.id === "News"
+                    ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                    : tab.id === "Community"
+                    ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/40"
+                    : "bg-white/15 text-white border-white/30"
+                  : "bg-white/[0.03] text-gray-400 border-white/10 hover:border-white/20 hover:text-gray-200"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {filteredAndSortedIncidents.length > 0 ? (
+          filteredAndSortedIncidents.map((incident) => (
+            <IncidentCard
+              key={incident.id}
+              id={incident.id}
+              title={incident.title}
+              description={incident.description}
+              location={incident.location}
+              threatLevel={incident.threatLevel}
+              incidentType={incident.incidentType}
+              verificationStatus={incident.verificationStatus}
+              reportsCount={incident.reportsCount || 1}
+              primarySourceType={incident.primarySourceType}
+              publisherName={incident.publisherName}
+              articleUrl={incident.articleUrl}
+              latitude={incident.latitude}
+              longitude={incident.longitude}
+              createdAt={incident.createdAt}
+            />
+          ))
+        ) : (
+          <div className="col-span-full">
+            <div className="backdrop-blur-xl bg-white/[0.02] border border-white/10 rounded-2xl p-12 text-center flex flex-col items-center justify-center min-h-[260px]">
+              <div className="relative w-12 h-12 mb-4 flex items-center justify-center">
+                <div className="absolute inset-0 rounded-full bg-red-500/10 animate-ping" />
+                <div className="relative w-4 h-4 rounded-full bg-red-500 shadow-md shadow-red-500/50" />
+              </div>
+              <h3 className="text-lg font-bold text-white">
+                No incidents in &quot;{activeFilter}&quot;
+              </h3>
+              <p className="text-xs sm:text-sm text-gray-400 mt-2 max-w-sm">
+                No active public safety incidents reported matching this filter.
+                Stay vigilant and report any safety threats in your area.
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
-

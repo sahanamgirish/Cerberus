@@ -1,0 +1,33 @@
+export const INCIDENT_CATEGORIES = [
+  "Theft",
+  "Assault",
+  "Harassment",
+  "Accident",
+  "Suspicious Activity",
+  "Missing Person",
+  "Vandalism",
+  "Fire",
+  "Natural Disaster",
+  "Public Disturbance",
+  "Kidnapping",
+  "Murder",
+  "Other",
+] as const;
+
+export const BENGALURU_LOCALITIES = [
+  "Koramangala",
+  "Indiranagar",
+  "MG Road",
+  "Electronic City",
+  "Whitefield",
+  "HSR Layout",
+  "Jayanagar",
+  "Yelahanka",
+  "BTM Layout",
+  "Marathahalli",
+  "Hebbal",
+  "Rajajinagar",
+  "Malleshwaram",
+  "Peenya",
+  "Other Area in Bengaluru",
+];

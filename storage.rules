@@ -1,0 +1,28 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isValidEvidence() {
+      return request.resource.size <= 10 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType.matches('video/.*'));
+    }
+
+    // Evidence attachments
+    match /evidence/{incidentId}/{fileName} {
+      allow read: if true;
+      allow write: if isAuthenticated() && isValidEvidence();
+      allow delete: if false;
+    }
+
+    // User profile avatars
+    match /avatars/{userId}/{fileName} {
+      allow read: if true;
+      allow write: if isAuthenticated() && request.auth.uid == userId && isValidEvidence();
+      allow delete: if isAuthenticated() && request.auth.uid == userId;
+    }
+  }
+}

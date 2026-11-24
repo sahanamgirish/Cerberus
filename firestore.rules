@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidIncidentSubmission() {
+      let data = request.resource.data;
+      return data.title is string && data.title.size() >= 5 && data.title.size() <= 200
+        && data.location is string && data.location.size() >= 3
+        && data.incidentType is string
+        && (data.primarySourceType == 'community' || data.primarySourceType == 'news' || data.primarySourceType == 'official')
+        && (data.verificationStatus == 'Unverified' || data.verificationStatus == 'Community-Reported');
+    }
+
+    // Incidents Collection
+    // Public read-only for published incidents
+    // Authenticated users can submit new reports
+    // Updates restricted to verification incrementing
+    match /incidents/{incidentId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidIncidentSubmission();
+      allow update: if isAuthenticated() && (
+        // Only allow updating verification votes (cannot tamper with title or coordinates)
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportsCount', 'verifiedByUserIds', 'confidenceScore', 'verificationStatus', 'updatedAt'])
+        && request.resource.data.verifiedByUserIds.hasAll(resource.data.verifiedByUserIds)
+        && request.resource.data.verifiedByUserIds.size() == resource.data.verifiedByUserIds.size() + 1
+      );
+      allow delete: if false; // Deletion restricted to backend admin SDK
+    }
+
+    // Supporting Sources Collection
+    match /incidentSources/{sourceId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update, delete: if false;
+    }
+
+    // Reports Raw Intake Collection
+    match /reports/{reportId} {
+      allow read: if isAuthenticated() && (resource.data.submittedBy == request.auth.uid || request.auth.token.admin == true);
+      allow create: if isAuthenticated();
+      allow update, delete: if false;
+    }
+
+    // User Profile Information
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if isOwner(userId);
+    }
+  }
+}
